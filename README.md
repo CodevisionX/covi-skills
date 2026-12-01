@@ -13,11 +13,13 @@
 Claude Code가 설치되어 있으면 돼요. 공개 레포라 GitHub 로그인이나 권한 요청은 필요 없어요.
 
 ```bash
-claude plugin marketplace add https://github.com/CodevisionX/covi-video-skill.git
+claude plugin marketplace add https://github.com/CodevisionX/covi-skills.git
 claude plugin install codevision-video@covi
 ```
 
 첫 줄은 PC마다 한 번만 치면 돼요. 이미 등록했다면 둘째 줄로 원하는 스킬만 설치해요.
+
+예전 이름(`covi-video-skill`)으로 등록한 PC도 그대로 동작해요. GitHub가 옛 주소를 새 주소로 넘겨 줘요.
 
 자동 업데이트는 기본으로 꺼져 있어요. 켜려면 Claude Code에서 `/plugin` → Marketplaces → `covi` → Enable auto-update를 선택해요.
 
