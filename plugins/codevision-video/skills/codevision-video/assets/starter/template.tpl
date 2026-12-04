@@ -29,7 +29,6 @@
       .title img { width: 420px; }
       .title h1 { font-size: 92px; font-weight: 800; color: var(--brand); }
       .title p { font-size: 34px; font-weight: 500; color: var(--ink-2); }
-      .title .ai-note { font-size: 24px; font-weight: 500; color: var(--ink-2); opacity: 0.8; }
 
       .card-scene { display: flex; align-items: center; justify-content: center; }
       .text-card { width: 1320px; background: #fff; border: 1px solid var(--line); border-radius: 36px; padding: 72px 88px; box-shadow: var(--lift); margin-bottom: 80px; }
@@ -58,6 +57,7 @@
       .mark i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 5px 5px; }
       .mark i:nth-child(4) { right: 0; bottom: 0; border-width: 0 5px 5px 0; }
       .text-card.end .more { margin-top: 24px; font-size: 28px; font-weight: 600; color: var(--brand); }
+      .text-card.end .ai-note { display: block; margin-top: 18px; font-size: 22px; font-weight: 500; color: var(--ink-2); opacity: 0.8; }
       .text-card code { font-family: "DejaVu Sans Mono", monospace; font-size: 28px; color: var(--ink); }
 
       .chip { position: absolute; left: 96px; top: 56px; display: flex; gap: 14px; align-items: center; }

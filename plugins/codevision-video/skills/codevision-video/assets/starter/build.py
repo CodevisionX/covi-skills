@@ -111,7 +111,7 @@ def tts(script, out):
 
 def title(sc, t):
     body = f'''<section id="{sc["id"]}" class="clip title" data-start="{t}" data-duration="{sc["length"]}" data-track-index="0">
-  <img src="assets/logo.png" alt="" /><h1>{esc(sc["title"])}</h1><p>{esc(sc.get("subtitle", ""))}</p><small class="ai-note">{AI_NOTE}</small>
+  <img src="assets/logo.png" alt="" /><h1>{esc(sc["title"])}</h1><p>{esc(sc.get("subtitle", ""))}</p>
 </section>'''
     SFX.append((round(t + 0.1, 2), "chime"))
     return [body], [f'tl.from("#{sc["id"]} > *", {{ opacity: 0, y: 30, duration: 0.7, stagger: 0.2, ease: "power3.out" }}, {t + 0.1});']
@@ -133,11 +133,11 @@ def end(sc, t):
     rows = "".join(f"<li><b>{esc(a)}</b>{value.format(esc(b))}</li>" for a, b in sc["rows"])
     more = f'<p class="more">{esc(sc["more"])}</p>' if sc.get("more") else ""
     body = f'''<section id="{sid}" class="clip card-scene" data-start="{t}" data-duration="{sc["length"]}" data-track-index="0">
-  <div class="text-card end"><img src="assets/logo.png" alt="" /><h2>{esc(sc["heading"])}</h2><ul>{rows}</ul>{more}</div>
+  <div class="text-card end"><img src="assets/logo.png" alt="" /><h2>{esc(sc["heading"])}</h2><ul>{rows}</ul>{more}<small class="ai-note">{AI_NOTE}</small></div>
 </section>'''
     return [body], [f'tl.from("#{sid} .text-card", {{ opacity: 0, y: 40, duration: 0.6, ease: "power3.out" }}, {t});',
                     f'tl.from("#{sid} li", {{ opacity: 0, x: -24, duration: 0.4, stagger: 0.3 }}, {t + 0.5});',
-                    f'tl.from("#{sid} .more", {{ opacity: 0, y: 16, duration: 0.5 }}, {t + sc.get("more_at", min(4.8, sc["length"] - 2.5))});']
+                    f'tl.from("#{sid} .more, #{sid} .ai-note", {{ opacity: 0, y: 16, duration: 0.5 }}, {t + sc.get("more_at", min(4.8, sc["length"] - 2.5))});']
 
 
 def sub(sc, t):

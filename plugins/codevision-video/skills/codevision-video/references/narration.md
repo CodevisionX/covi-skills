@@ -26,7 +26,7 @@ uvx --from supertonic supertonic tts "…" -o s1.wav --voice F1 --lang ko --spee
 | MeloTTS-Korean | MIT | 약 7분 |
 | Supertonic 3 `F1`~`F5` | OpenRAIL-M, 기계 생성 고지 필요 | 약 3분 |
 
-OpenRAIL-M 은 기계로 만든 내용임을 밝히지 않고 퍼뜨리는 쓰임을 금한다. 그래서 `title` 장면에 `AI_NOTE` 문구가 늘 붙는다. 첫 장면을 `title` 이 아닌 장면으로 바꾸면 그 장면이나 마지막 장면에 같은 문구를 직접 넣는다.
+OpenRAIL-M 은 기계로 만든 내용임을 밝히지 않고 퍼뜨리는 쓰임을 금한다. 그래서 `end` 장면에 `AI_NOTE` 문구가 늘 붙는다. 마지막 장면을 `end` 가 아닌 장면(로고만 띄우는 장면 등)으로 바꾸면 그 장면에 같은 문구를 직접 넣는다. 첫 화면에는 넣지 않는다. 제목·로고와 함께 있으면 정보가 많아 보기 싫다는 검토 의견이 있었다.
 
 ## 대본은 한글 발음으로
 
