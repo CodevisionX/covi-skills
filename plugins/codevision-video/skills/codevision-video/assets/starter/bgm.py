@@ -16,6 +16,7 @@ BEAT = 60 / BPM
 BAR = BEAT * 4
 LEVEL = 0.55
 DUCK = 0.22
+HOLD = 1.5  # 내레이션 사이 쉼이 이보다 짧으면 줄인 채로 둔다. 잠깐 커졌다 작아지는 게 되풀이되면 거슬린다.
 RNG = np.random.default_rng(7)
 
 CHORDS = {
@@ -233,10 +234,20 @@ def mixdown(total):
     return out / np.max(np.abs(out)) * 0.95
 
 
+def duck_spans(cues):
+    spans = []
+    for s, d in sorted(cues):
+        if spans and s - spans[-1][1] < HOLD:
+            spans[-1][1] = max(spans[-1][1], s + d)
+        else:
+            spans.append([s, s + d])
+    return spans
+
+
 def duck_env(n, cues):
     g = np.ones(n)
-    for s, d in cues:
-        g[max(0, int((s - 0.15) * SR)):int((s + d + 0.2) * SR)] = DUCK
+    for s, e in duck_spans(cues):
+        g[max(0, int((s - 0.15) * SR)):int((e + 0.2) * SR)] = DUCK
     w = int(0.3 * SR)
     c = np.cumsum(np.concatenate([np.ones(w) * g[0], g]))
     return (c[w:] - c[:-w]) / w
