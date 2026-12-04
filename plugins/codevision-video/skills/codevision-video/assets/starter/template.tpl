@@ -57,6 +57,7 @@
       .mark i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 5px 5px; }
       .mark i:nth-child(4) { right: 0; bottom: 0; border-width: 0 5px 5px 0; }
       .text-card.end .more { margin-top: 24px; font-size: 28px; font-weight: 600; color: var(--brand); }
+      .text-card.end .ai-note { display: block; margin-top: 18px; font-size: 22px; font-weight: 500; color: var(--ink-2); opacity: 0.8; }
       .text-card code { font-family: "DejaVu Sans Mono", monospace; font-size: 28px; color: var(--ink); }
 
       .chip { position: absolute; left: 96px; top: 56px; display: flex; gap: 14px; align-items: center; }

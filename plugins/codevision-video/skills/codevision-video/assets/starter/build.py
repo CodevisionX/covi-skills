@@ -10,7 +10,9 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-VOICE = ["--voice", "ko-KR-SunHiNeural", "--rate=+5%"]
+VOICE = ["--voice", "F1", "--lang", "ko", "--speed", "1.05"]
+LOUDNESS = -17
+AI_NOTE = "이 영상의 목소리는 AI 로 합성한 음성입니다."  # Supertonic 모델 라이선스(OpenRAIL-M)가 기계 생성임을 밝히라고 요구한다
 
 SCREEN = dict(left=210, top=124, width=1500, height=810)
 PAD = 12
@@ -87,8 +89,24 @@ def make_vo():
         out = HERE / f"assets/vo/{name}.mp3"
         if out.exists():
             continue
-        subprocess.run(["uvx", "--from", "edge-tts", "edge-tts", *VOICE, "--text", script, "--write-media", str(out)], check=True)
+        tts(script, out)
         print(f"{name}: {script}")
+
+
+def tts(script, out):
+    """Supertonic 출력은 작고 끝 무음이 들쭉날쭉해서, 음량을 맞추고 끝 무음을 MP3_TAIL 로 고정한다."""
+    wav = out.with_suffix(".wav")
+    subprocess.run(["uvx", "--from", "supertonic", "supertonic", "tts", script, "-o", str(wav), *VOICE], check=True, stdout=subprocess.DEVNULL)
+    tail = f"areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,apad=pad_dur={MP3_TAIL}"
+    probe_af = f"{tail},loudnorm=I={LOUDNESS}:TP=-1.5:print_format=json"
+    log = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(wav), "-af", probe_af, "-f", "null", "-"],
+                         capture_output=True, encoding="utf-8", errors="replace").stderr
+    m = json.loads(log[log.rindex("{"):])
+    norm = (f"loudnorm=I={LOUDNESS}:TP=-1.5:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+            f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(wav), "-af", f"{tail},{norm}",
+                    "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "128k", str(out)], check=True)
+    wav.unlink()
 
 
 def title(sc, t):
@@ -115,11 +133,11 @@ def end(sc, t):
     rows = "".join(f"<li><b>{esc(a)}</b>{value.format(esc(b))}</li>" for a, b in sc["rows"])
     more = f'<p class="more">{esc(sc["more"])}</p>' if sc.get("more") else ""
     body = f'''<section id="{sid}" class="clip card-scene" data-start="{t}" data-duration="{sc["length"]}" data-track-index="0">
-  <div class="text-card end"><img src="assets/logo.png" alt="" /><h2>{esc(sc["heading"])}</h2><ul>{rows}</ul>{more}</div>
+  <div class="text-card end"><img src="assets/logo.png" alt="" /><h2>{esc(sc["heading"])}</h2><ul>{rows}</ul>{more}<small class="ai-note">{AI_NOTE}</small></div>
 </section>'''
     return [body], [f'tl.from("#{sid} .text-card", {{ opacity: 0, y: 40, duration: 0.6, ease: "power3.out" }}, {t});',
                     f'tl.from("#{sid} li", {{ opacity: 0, x: -24, duration: 0.4, stagger: 0.3 }}, {t + 0.5});',
-                    f'tl.from("#{sid} .more", {{ opacity: 0, y: 16, duration: 0.5 }}, {t + sc.get("more_at", min(4.8, sc["length"] - 2.5))});']
+                    f'tl.from("#{sid} .more, #{sid} .ai-note", {{ opacity: 0, y: 16, duration: 0.5 }}, {t + sc.get("more_at", min(4.8, sc["length"] - 2.5))});']
 
 
 def sub(sc, t):

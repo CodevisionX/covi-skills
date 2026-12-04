@@ -2,13 +2,31 @@
 
 ## 목소리
 
-edge-tts `ko-KR-SunHiNeural`, `--rate=+5%`. 설치 없이 uvx 로 돈다. 현장 작업자 교육처럼 처음 보는 사람 앞에서 트는 영상은 `build.py` 의 `VOICE` 를 `+0%` 로 낮춘다.
+Supertonic 3 의 여성 목소리 `F1`, `--speed 1.05`. 설치 없이 uvx 로 돈다. 현장 작업자 교육처럼 처음 보는 사람 앞에서 트는 영상은 `build.py` 의 `VOICE` 를 `--speed 1.0` 으로 낮춘다.
 
 ```bash
-uvx --from edge-tts edge-tts --voice ko-KR-SunHiNeural --rate=+5% --text "…" --write-media assets/vo/s1.mp3
+uvx --from supertonic supertonic tts "…" -o s1.wav --voice F1 --lang ko --speed 1.05
 ```
 
-`python3 build.py vo` 가 장면 표의 빠진 mp3 를 이렇게 만든다.
+`python3 build.py vo` 가 장면 표의 빠진 mp3 를 이렇게 만든 뒤 두 가지를 손본다.
+
+- 음량을 -17 LUFS 로 맞춘다. Supertonic 출력은 그대로 쓰면 8dB 쯤 작아서 배경음악에 묻힌다.
+- 끝 무음을 0.8초(`MP3_TAIL`)로 고정한다. 장면 시각 계산이 이 값을 빼고 내레이션 길이를 잰다.
+
+처음 돌릴 때 모델(약 390MB)을 Hugging Face 에서 받아 `~/.cache/supertonic3` 에 둔다. 그 뒤로는 인터넷 없이 돈다. 문장 하나에 3~4초쯤 걸린다.
+
+### 왜 Supertonic 인가
+
+2026-12 에 무료이면서 상업 사용이 되는 한국어 목소리 샘플 12개를 같은 문장으로 만들어 들어 보고 `F1` 을 골랐다.
+
+| 후보 | 라이선스 | CPU 로 10분 내레이션 |
+| --- | --- | --- |
+| edge-tts SunHi(이전 목소리) | Microsoft 약관상 무료로는 상업 사용 불가 | 온라인 |
+| Qwen3-TTS 0.6B·1.7B(Sohee, 말투 지정 2종) | Apache-2.0 | 40분 넘게(GPU 용 모델) |
+| MeloTTS-Korean | MIT | 약 7분 |
+| Supertonic 3 `F1`~`F5` | OpenRAIL-M, 기계 생성 고지 필요 | 약 3분 |
+
+OpenRAIL-M 은 기계로 만든 내용임을 밝히지 않고 퍼뜨리는 쓰임을 금한다. 그래서 `end` 장면에 `AI_NOTE` 문구가 늘 붙는다. 마지막 장면을 `end` 가 아닌 장면(로고만 띄우는 장면 등)으로 바꾸면 그 장면에 같은 문구를 직접 넣는다. 첫 화면에는 넣지 않는다. 제목·로고와 함께 있으면 정보가 많아 보기 싫다는 검토 의견이 있었다.
 
 ## 대본은 한글 발음으로
 
@@ -29,9 +47,17 @@ uvx --from edge-tts edge-tts --voice ko-KR-SunHiNeural --rate=+5% --text "…" -
 | 6개 공정 | 여섯 개 공정 |
 | RustDesk · HopToDesk | 러스트데스크 · 홉투데스크 (회사에서 부르는 발음) |
 | sudo | 수도 |
+| 라인1 · 라인2 | 라인 원 · 라인 투 ("1라인"으로 쓰지 않는다 — 대시보드 표기 LINE 1 과 맞춤) |
+| 1TB | 일테라바이트 (숫자와 단위를 붙여 쓴다. "일 테라바이트"로 띄우면 '일' 뒤에서 0.3초 쉰다) |
 | 코드비전 로고 | 코드비전 로고 ("회사 로고"라고 쓰지 않는다 — 자막·대본 모두) |
 
 새 단어가 나오면 짧은 샘플을 먼저 뽑아 들어 본다. 요청자가 발음을 지정하면 그대로 따르고 이 표에 더한다(예: NUC 는 "누크").
+
+한국어 낱말인데도 Supertonic 이 어색하게 읽는 것은 다른 말로 바꾼다. 자막과 대본을 같이 바꾼다.
+
+| 피할 말 | 이렇게 읽힘 | 바꾼 말 |
+| --- | --- | --- |
+| 다시 셉니다 | 쎕니다 | 다시 집계합니다, 1번부터 다시 시작합니다 |
 
 ## 문장
 
