@@ -10,7 +10,9 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-VOICE = ["--voice", "ko-KR-SunHiNeural", "--rate=+5%"]
+VOICE = ["--voice", "F1", "--lang", "ko", "--speed", "1.05"]
+LOUDNESS = -17
+AI_NOTE = "이 영상의 목소리는 AI 로 합성한 음성입니다."  # Supertonic 모델 라이선스(OpenRAIL-M)가 기계 생성임을 밝히라고 요구한다
 
 SCREEN = dict(left=210, top=124, width=1500, height=810)
 PAD = 12
@@ -87,13 +89,29 @@ def make_vo():
         out = HERE / f"assets/vo/{name}.mp3"
         if out.exists():
             continue
-        subprocess.run(["uvx", "--from", "edge-tts", "edge-tts", *VOICE, "--text", script, "--write-media", str(out)], check=True)
+        tts(script, out)
         print(f"{name}: {script}")
+
+
+def tts(script, out):
+    """Supertonic 출력은 작고 끝 무음이 들쭉날쭉해서, 음량을 맞추고 끝 무음을 MP3_TAIL 로 고정한다."""
+    wav = out.with_suffix(".wav")
+    subprocess.run(["uvx", "--from", "supertonic", "supertonic", "tts", script, "-o", str(wav), *VOICE], check=True, stdout=subprocess.DEVNULL)
+    tail = f"areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,apad=pad_dur={MP3_TAIL}"
+    probe_af = f"{tail},loudnorm=I={LOUDNESS}:TP=-1.5:print_format=json"
+    log = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(wav), "-af", probe_af, "-f", "null", "-"],
+                         capture_output=True, encoding="utf-8", errors="replace").stderr
+    m = json.loads(log[log.rindex("{"):])
+    norm = (f"loudnorm=I={LOUDNESS}:TP=-1.5:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+            f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(wav), "-af", f"{tail},{norm}",
+                    "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "128k", str(out)], check=True)
+    wav.unlink()
 
 
 def title(sc, t):
     body = f'''<section id="{sc["id"]}" class="clip title" data-start="{t}" data-duration="{sc["length"]}" data-track-index="0">
-  <img src="assets/logo.png" alt="" /><h1>{esc(sc["title"])}</h1><p>{esc(sc.get("subtitle", ""))}</p>
+  <img src="assets/logo.png" alt="" /><h1>{esc(sc["title"])}</h1><p>{esc(sc.get("subtitle", ""))}</p><small class="ai-note">{AI_NOTE}</small>
 </section>'''
     SFX.append((round(t + 0.1, 2), "chime"))
     return [body], [f'tl.from("#{sc["id"]} > *", {{ opacity: 0, y: 30, duration: 0.7, stagger: 0.2, ease: "power3.out" }}, {t + 0.1});']

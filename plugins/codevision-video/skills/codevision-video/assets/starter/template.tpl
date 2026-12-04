@@ -29,6 +29,7 @@
       .title img { width: 420px; }
       .title h1 { font-size: 92px; font-weight: 800; color: var(--brand); }
       .title p { font-size: 34px; font-weight: 500; color: var(--ink-2); }
+      .title .ai-note { font-size: 24px; font-weight: 500; color: var(--ink-2); opacity: 0.8; }
 
       .card-scene { display: flex; align-items: center; justify-content: center; }
       .text-card { width: 1320px; background: #fff; border: 1px solid var(--line); border-radius: 36px; padding: 72px 88px; box-shadow: var(--lift); margin-bottom: 80px; }
