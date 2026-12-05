@@ -1,0 +1,5 @@
+{
+  "name": "codevision-frontend",
+  "description": "코드비전 사내 프론트엔드 세팅. 새 프로젝트를 사내 디자인 시스템(covi-ui-kit) 위에서 시작하고 컴포넌트를 받아 쓰고 갱신한다.",
+  "author": { "name": "CodevisionX" }
+}
