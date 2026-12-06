@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 개발 서버를 빈 포트에 띄워 화면을 라이트·다크로 찍고 내린다.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -9,9 +9,45 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { freePort, kitDir, shell, waitForUrl } from './kit.mjs';
+import net from 'node:net';
+import { kitRoot } from './ui-kit.mjs';
+
+const freePort = () =>
+  new Promise((done, fail) => {
+    const probe = net.createServer();
+    probe.unref();
+    probe.on('error', fail);
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address();
+      probe.close(() => done(port));
+    });
+  });
+
+const waitForUrl = async (url, child) => {
+  for (let i = 0; i < 300; i += 1) {
+    if (child.exitCode !== null) return false;
+    try {
+      if ((await fetch(url)).ok) return true;
+    } catch {}
+    await new Promise((done) => setTimeout(done, 200));
+  }
+  return false;
+};
+
+// 캡처 인자에는 경로와 '>' 가 있어 셸을 거치면 안 된다. Windows 의 npx 는 .cmd 라 npm 의 npx-cli.js 를 node 로 직접 부른다.
+const npxCli = join(
+  dirname(process.execPath),
+  'node_modules',
+  'npm',
+  'bin',
+  'npx-cli.js',
+);
+const npx = (args) =>
+  process.platform === 'win32'
+    ? spawnSync(process.execPath, [npxCli, ...args], { encoding: 'utf8' })
+    : spawnSync('npx', args, { encoding: 'utf8' });
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -45,7 +81,7 @@ const findStorageKey = (dir) => {
 const playwrightVersion = () => {
   try {
     const kit = JSON.parse(
-      readFileSync(join(kitDir(), 'package.json'), 'utf8'),
+      readFileSync(join(kitRoot(), 'package.json'), 'utf8'),
     );
     return (
       (kit.devDependencies?.playwright ?? '').replace(/^[\^~]/, '') || '1.59.1'
@@ -88,7 +124,7 @@ const stopServer = () => {
 };
 process.once('exit', stopServer);
 
-if (!(await waitForUrl(origin, server, 60))) {
+if (!(await waitForUrl(origin, server))) {
   say(`개발 서버를 띄우지 못했어요(${origin}).`, serverErrors);
   process.exit(1);
 }
@@ -112,8 +148,7 @@ for (const mode of ['light', 'dark']) {
   const tryChannels = channel === undefined ? channels : [channel];
   let done = false;
   for (const candidate of tryChannels) {
-    const run = shell([
-      'npx',
+    const run = npx([
       '-y',
       `playwright@${version}`,
       'screenshot',
@@ -131,7 +166,7 @@ for (const mode of ['light', 'dark']) {
       done = true;
       break;
     }
-    failure = `${run.stdout}${run.stderr}`;
+    failure = `${run.stdout ?? ''}${run.stderr ?? ''}${run.error?.message ?? ''}`;
   }
   if (!done) break;
 }

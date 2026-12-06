@@ -3,23 +3,16 @@
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
-  copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import {
-  kitDir,
-  readKitPackage,
-  SHADCN,
-  shell,
-  startRegistry,
-} from './kit.mjs';
+import { ensureKit } from './ui-kit.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STARTER = join(HERE, '..', 'assets', 'starter');
@@ -38,6 +31,7 @@ const HARMLESS = new Set([
   '.claude',
   '.omc',
 ]);
+const SHADCN = 'shadcn@4.23.1';
 const TOKEN_FILES = [
   'index.css',
   'colors.css',
@@ -126,23 +120,59 @@ const copyStarter = (from, to) => {
   }
 };
 
+// Windows 의 npm·npx 는 .cmd 라 셸을 거쳐야 실행된다. 셸이 인자를 다시 읽으므로 쓸 수 있는 글자를 좁혀 둔다.
+const sh = (args, extraEnv = {}) => {
+  const options = {
+    cwd: app,
+    stdio: 'inherit',
+    env: { ...process.env, ...extraEnv },
+  };
+  if (process.platform !== 'win32') {
+    return spawnSync(args[0], args.slice(1), options).status ?? 1;
+  }
+  if (args.some((arg) => !/^[\p{L}\p{N}_@./:=,+-]+$/u.test(arg))) {
+    say(`Windows 에서 셸로 넘길 수 없는 글자가 있어요: ${args.join(' ')}`);
+    return 1;
+  }
+  return spawnSync(args.join(' '), { ...options, shell: true }).status ?? 1;
+};
+const node = (args, extraEnv = {}) =>
+  spawnSync(process.execPath, args, {
+    cwd: app,
+    stdio: 'inherit',
+    env: { ...process.env, ...extraEnv },
+  }).status ?? 1;
+
 copyStarter(STARTER, app);
-mkdirSync(join(app, 'tools'), { recursive: true });
-copyFileSync(join(HERE, 'kit.mjs'), join(app, 'tools', 'covi-kit.mjs'));
 step('뼈대', true, `제품 이름 ${name}, 테마 저장 키 ${storageKey}`);
 
-// 사내 서버(COVI_KIT_URL)만 쓰면 ui-kit 클론이 없어 판 맞추기와 토큰 바이트 비교를 건너뛴다.
-const hasClone = !process.env.COVI_KIT_URL || Boolean(process.env.COVI_KIT_DIR);
-const { url, stop: stopRegistry } = await startRegistry();
-const env = { ...process.env, COVI_KIT_URL: url };
-const sh = (args) =>
-  shell(args, { cwd: app, env, stdio: 'inherit' }).status ?? 1;
+// 사내 서버(COVI_KIT_URL)만 쓰면 ui-kit 클론 없이 그 주소로 받고, 판 맞추기와 토큰 바이트 비교는 건너뛴다.
+const serverOnly =
+  Boolean(process.env.COVI_KIT_URL) && !process.env.COVI_KIT_DIR;
+let kit = null;
+// 첫 sync 뒤에는 COVI_KIT_DIR 로 같은 클론을 다시 받지 않고 빌드만 해서 띄운다.
+const withRegistry = (args) =>
+  kit
+    ? node([kit.script, 'run', '--', ...args], { COVI_KIT_DIR: kit.dir })
+    : sh(args);
 
 try {
+  if (!serverOnly) {
+    kit = ensureKit();
+    if (!step('ui-kit 받기·빌드', node([kit.script, 'sync']) === 0)) {
+      throw new Error('ui-kit 을 받거나 빌드하지 못했어요. 위 출력을 봐요.');
+    }
+  }
+
   // 판 번호는 세팅하는 날의 ui-kit package.json 을 따른다. 같은 이름의 패키지만 바꾼다.
-  if (hasClone) {
-    const kit = readKitPackage();
-    const kitVersions = { ...kit.devDependencies, ...kit.dependencies };
+  if (kit) {
+    const kitPackage = JSON.parse(
+      readFileSync(join(kit.dir, 'package.json'), 'utf8'),
+    );
+    const kitVersions = {
+      ...kitPackage.devDependencies,
+      ...kitPackage.dependencies,
+    };
     const pkgPath = join(app, 'package.json');
     const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
     const changed = [];
@@ -191,23 +221,29 @@ try {
     'biome',
     'format',
     '--write',
-    ...written.filter((file) => /\.(tsx?|m?js|json|css)$/.test(file)),
+    ...written
+      .filter((file) => /\.(tsx?|m?js|json|css)$/.test(file))
+      .map((file) => relative(app, file)),
   ]);
   if (
     !step(
       `${SHADCN} add @covi/base`,
-      sh(['npx', '-y', SHADCN, 'add', '@covi/base', '--yes']) === 0,
+      withRegistry(['npx', '-y', SHADCN, 'add', '@covi/base', '--yes']) === 0,
     )
   ) {
     throw new Error('@covi/base 를 받지 못했어요. 위 출력을 봐요.');
   }
   step(
     'AGENTS.md 공통 규칙·CLAUDE.md',
-    sh(['node', 'tools/check-ui-kit.mjs', '--write-rules']) === 0,
+    withRegistry(['node', 'tools/check-ui-kit.mjs', '--write-rules']) === 0,
+  );
+  step(
+    'tools/covi-kit.mjs(@covi/rules)',
+    existsSync(join(app, 'tools', 'covi-kit.mjs')),
   );
 
-  if (hasClone) {
-    const kitTokens = join(kitDir(), 'src', 'styles', 'tokens');
+  if (kit) {
+    const kitTokens = join(kit.dir, 'src', 'styles', 'tokens');
     const differ = TOKEN_FILES.filter(
       (file) =>
         !readFileSync(join(app, 'src', 'app', 'styles', 'tokens', file)).equals(
@@ -221,13 +257,21 @@ try {
     );
   }
 
-  for (const script of ['check:tokens', 'check:kit', 'build', 'test', 'lint']) {
+  step('npm run check:tokens', sh(['npm', 'run', 'check:tokens']) === 0);
+  step(
+    'node tools/covi-kit.mjs run -- npm run check:kit',
+    (kit
+      ? node(['tools/covi-kit.mjs', 'run', '--', 'npm', 'run', 'check:kit'], {
+          COVI_KIT_DIR: kit.dir,
+        })
+      : sh(['npm', 'run', 'check:kit'])) === 0,
+  );
+  for (const script of ['build', 'test', 'lint']) {
     step(`npm run ${script}`, sh(['npm', 'run', script]) === 0);
   }
 } catch (error) {
   say(`✗ ${error.message}`);
-} finally {
-  stopRegistry();
+  results.push({ label: error.message.split('\n')[0], ok: false });
 }
 
 const failed = results.filter((result) => !result.ok);

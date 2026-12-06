@@ -12,8 +12,7 @@
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "check:tokens": "node tools/check-tokens.mjs",
-    "check:kit": "node tools/check-ui-kit.mjs",
-    "kit": "node tools/covi-kit.mjs run --"
+    "check:kit": "node tools/check-ui-kit.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.8.0",

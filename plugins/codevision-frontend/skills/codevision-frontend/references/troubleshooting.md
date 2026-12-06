@@ -2,7 +2,7 @@
 
 ## covi-ui-kit 을 받지 못한다
 
-covi-ui-kit 은 비공개 레포라 CodevisionX 조직에서 읽기 권한을 받은 GitHub 계정이 필요하다. `kit.mjs` 는 SSH 로 먼저 받고, 안 되면 HTTPS 로 받는다. 둘 다 실패하면 두 오류와 고치는 방법을 함께 출력한다. 어느 쪽이든 하나만 되면 된다.
+covi-ui-kit 은 비공개 레포라 CodevisionX 조직에서 읽기 권한을 받은 GitHub 계정이 필요하다. 처음 받는 `ui-kit.mjs` 와 갱신하는 `covi-kit.mjs` 는 SSH 로 먼저 받고, 안 되면 HTTPS 로 받는다. 둘 다 실패하면 두 오류와 고치는 방법을 함께 출력한다. 어느 쪽이든 하나만 되면 된다.
 
 | 오류 | 뜻 | 할 일 |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Host github.com
 
 ### 갱신만 실패할 때
 
-캐시 클론이 이미 있으면 `kit.mjs` 는 갱신이 실패해도 "캐시에 있던 판으로 계속해요"라고 알리고 그 판으로 이어 간다. 출력된 커밋이 오래됐으면 사람에게 알린다. 캐시가 깨졌으면(빌드가 계속 실패 등) 사람에게 캐시 폴더(`node <스킬>/scripts/kit.mjs where`)를 지워 달라고 하고 다시 돌린다.
+캐시 클론이 이미 있으면 `covi-kit.mjs` 는 갱신이 실패해도 "캐시에 있던 판으로 계속해요"라고 알리고 그 판으로 이어 간다. 출력된 커밋이 오래됐으면 사람에게 알린다. 캐시가 깨졌으면(빌드가 계속 실패 등) 사람에게 캐시 폴더(`node tools/covi-kit.mjs where`)를 지워 달라고 하고 다시 돌린다.
 
 ## npm 레지스트리에 닿지 않는다
 
@@ -36,12 +36,12 @@ Host github.com
 
 ## 레지스트리를 띄우지 못한다
 
-- `레지스트리 빌드가 실패했어요`: 출력된 shadcn 오류를 본다. `node <스킬>/scripts/kit.mjs sync` 로 빌드만 다시 돌려 볼 수 있다.
+- `레지스트리 빌드가 실패했어요`: 출력된 shadcn 오류를 본다. `node tools/covi-kit.mjs sync` 로 빌드만 다시 돌려 볼 수 있다.
 - `레지스트리를 띄우지 못했어요`: 보안 프로그램이 `127.0.0.1` 포트 열기를 막는지 본다. 사내 서버나 다른 PC 에 띄운 레지스트리가 있으면 `COVI_KIT_URL=<주소>` 로 그쪽을 쓴다.
 
 ## check:kit 이 "검사를 건너뛰었습니다"로 끝난다
 
-`COVI_KIT_URL` 없이 돌린 것이다. `npm run kit -- npm run check:kit` 으로 돌린다. 건너뜀은 통과가 아니다(종료 코드 1).
+`COVI_KIT_URL` 없이 돌린 것이다. `node tools/covi-kit.mjs run -- npm run check:kit` 으로 돌린다. 건너뜀은 통과가 아니다(종료 코드 1).
 
 ## 캡처가 안 된다
 
@@ -51,5 +51,5 @@ Host github.com
 
 ## Windows
 
-- 환경 변수는 PowerShell 에서 `$env:COVI_KIT_DIR="C:\work\covi-ui-kit"; npm run kit -- npm run check:kit` 처럼 넣는다. `VAR=값 명령` 형태는 PowerShell 에서 안 된다.
+- 환경 변수는 PowerShell 에서 `$env:COVI_KIT_DIR="C:\work\covi-ui-kit"; node tools/covi-kit.mjs run -- npm run check:kit` 처럼 넣는다. `VAR=값 명령` 형태는 PowerShell 에서 안 된다.
 - 뼈대의 `.gitattributes` 가 줄바꿈을 LF 로 고정한다. biome 이 LF 로 포맷하고 `check:kit` 이 받은 파일을 비교하기 때문이다. 기존 프로젝트에서 `npm run lint` 가 모든 파일의 포맷 오류를 내면 줄바꿈(CRLF)부터 본다.

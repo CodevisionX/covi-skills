@@ -4,7 +4,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import net from 'node:net';
 import { join } from 'node:path';
-import { kitDir, SHADCN, shell } from './kit.mjs';
+import { kitRoot } from './ui-kit.mjs';
+
+const SHADCN = 'shadcn@4.23.1';
 
 const REPO = 'CodevisionX/covi-ui-kit';
 // ui-kit package.json 에 engines 가 없어서 ui-kit 이 쓰는 Vite 8 의 요구 판을 기준으로 한다.
@@ -31,7 +33,7 @@ add(
   'https://nodejs.org 에서 LTS 를 설치해요',
 );
 
-const npm = shell(['npm', '-v']);
+const npm = spawnSync('npm -v', { shell: true, encoding: 'utf8' });
 add(
   npm.status === 0 ? 'ok' : 'fail',
   'npm·npx',
@@ -85,23 +87,25 @@ add(
       : `${ghOk ? '' : 'gh 로그인 안 됨. '}${firstLine(https.stderr)}`,
 );
 
-const cached = existsSync(join(kitDir(), 'registry.json'));
+const cached = existsSync(
+  join(kitRoot(), 'registry', 'rules', 'tools', 'covi-kit.mjs'),
+);
 const kitOk = sshOk || httpsOk || cached;
 add(
   kitOk ? 'ok' : 'fail',
   'covi-ui-kit',
   sshOk || httpsOk
-    ? `받을 수 있어요(${sshOk ? 'SSH' : 'HTTPS'})${cached ? `, 캐시 ${kitDir()}` : ''}`
+    ? `받을 수 있어요(${sshOk ? 'SSH' : 'HTTPS'})${cached ? `, 캐시 ${kitRoot()}` : ''}`
     : cached
-      ? `GitHub 에 닿지 않아 캐시 판으로만 해요: ${kitDir()}`
+      ? `GitHub 에 닿지 않아 캐시 판으로만 해요: ${kitRoot()}`
       : '받을 길이 없어요',
   tlsBlocked
     ? 'SSH 키를 등록해요: ssh-keygen -t ed25519 → gh ssh-key add ~/.ssh/id_ed25519.pub → ssh -T git@github.com'
     : 'gh auth login 으로 로그인하거나 SSH 키를 등록해요. 계정에 CodevisionX/covi-ui-kit 읽기 권한이 있어야 해요',
 );
 
-if (cached && existsSync(join(kitDir(), 'package.json'))) {
-  const kit = JSON.parse(readFileSync(join(kitDir(), 'package.json'), 'utf8'));
+if (cached && existsSync(join(kitRoot(), 'package.json'))) {
+  const kit = JSON.parse(readFileSync(join(kitRoot(), 'package.json'), 'utf8'));
   if (kit.engines?.node) add('info', 'ui-kit engines.node', kit.engines.node);
 }
 

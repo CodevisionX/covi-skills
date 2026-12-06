@@ -65,7 +65,7 @@ claude plugin install codevision-frontend@covi
 
 - 화면을 만들 때: "버튼·표·모달이 있는 목록 화면 만들어 줘"처럼 말하면 Claude가 ui-kit에 있는 컴포넌트를 먼저 찾아 받아서 써요. 없어서 새로 만든 컴포넌트는 "ui-kit에 올릴 후보"로 알려 줘요.
 - ui-kit이 바뀌었을 때: "ui-kit 바뀐 거 반영해 줘"라고 하면 달라진 파일을 보여 주고, 받아들인 것만 반영해요.
-- 작업 규칙은 프로젝트의 `AGENTS.md`에 깔려요. 이 스킬이 없는 에이전트(Codex 등)도 그 파일과 `npm run kit -- <명령>`으로 같은 규칙을 따라요.
+- 작업 규칙은 프로젝트의 `AGENTS.md`에 깔려요. 이 스킬이 없는 에이전트(Codex 등)도 그 파일과 `node tools/covi-kit.mjs run -- <명령>`으로 같은 규칙을 따라요.
 
 ## 업데이트
 
