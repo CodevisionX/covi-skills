@@ -9,7 +9,7 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { ensureKit } from './ui-kit.mjs';
@@ -223,7 +223,8 @@ try {
     '--write',
     ...written
       .filter((file) => /\.(tsx?|m?js|json|css)$/.test(file))
-      .map((file) => relative(app, file)),
+      // Windows 의 sh 는 역슬래시를 받지 않으므로 / 로 넘긴다.
+      .map((file) => relative(app, file).split(sep).join('/')),
   ]);
   if (
     !step(
